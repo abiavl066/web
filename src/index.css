@@ -1,0 +1,254 @@
+@import "tailwindcss";
+
+/* ───────── JACOP 360 • Liquid design tokens (from landing page palette) ───────── */
+@theme {
+  --color-navy-950: #071426;
+  --color-navy-900: #0a192f;
+  --color-navy-800: #0a1d38;
+  --color-navy-700: #13243c;
+  --color-navy-600: #1e293b;
+  --color-gold-300: #e5c572;
+  --color-gold-400: #d9b65e;
+  --color-gold-500: #c8a14a;
+  --color-gold-600: #b89238;
+  --color-ice: #dce7fa;
+  --font-sans: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "IBM Plex Sans Arabic", sans-serif;
+  --animate-blob: blob 22s ease-in-out infinite;
+  --animate-shake: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  --animate-pop: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes blob {
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); border-radius: 42% 58% 60% 40% / 45% 40% 60% 55%; }
+  33% { transform: translate(60px, -40px) scale(1.12) rotate(60deg); border-radius: 60% 40% 45% 55% / 55% 60% 40% 45%; }
+  66% { transform: translate(-40px, 50px) scale(0.94) rotate(120deg); border-radius: 48% 52% 38% 62% / 40% 55% 45% 60%; }
+}
+@keyframes shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(3px); } 30%, 50%, 70% { transform: translateX(-5px); } 40%, 60% { transform: translateX(5px); } }
+@keyframes pop { 0% { opacity: 0; transform: scale(0.9) translateY(10px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+@keyframes toast-in-ltr { from { opacity: 0; transform: translateX(-30px) scale(0.95); } to { opacity: 1; transform: none; } }
+@keyframes toast-in-rtl { from { opacity: 0; transform: translateX(30px) scale(0.95); } to { opacity: 1; transform: none; } }
+@keyframes progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes ring { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); } 45% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } }
+
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #071426;
+  color: #fff;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+html[lang="ar"] body, html[lang="ar"] input, html[lang="ar"] select, html[lang="ar"] textarea, html[lang="ar"] button {
+  font-family: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+}
+::selection { background: rgba(217, 182, 94, 0.3); }
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; }
+select option { background: #0a1d38; color: #fff; }
+
+/* ───────── Liquid background ───────── */
+.liquid-bg {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden;
+  background:
+    radial-gradient(1200px 700px at 85% -10%, rgba(217, 182, 94, 0.12), transparent 60%),
+    radial-gradient(900px 600px at -10% 20%, rgba(30, 90, 170, 0.28), transparent 60%),
+    linear-gradient(160deg, #071426 0%, #0a1d38 55%, #081526 100%);
+}
+.liquid-blob { position: absolute; filter: blur(70px); opacity: 0.55; animation: var(--animate-blob); will-change: transform; }
+
+/* ───────── Glass surfaces ───────── */
+@layer components {
+.glass {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025));
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(255, 255, 255, 0.03), 0 18px 50px -20px rgba(0, 0, 0, 0.6);
+}
+.glass-strong {
+  background: linear-gradient(135deg, rgba(20, 38, 66, 0.82), rgba(10, 25, 47, 0.72));
+  border: 1px solid rgba(217, 182, 94, 0.22);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 30px 80px -20px rgba(0, 0, 0, 0.75);
+}
+.glass-hover { transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s; }
+.glass-hover:hover { transform: translateY(-3px); border-color: rgba(217, 182, 94, 0.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 24px 60px -18px rgba(217, 182, 94, 0.18); }
+
+.btn-gold {
+  position: relative; overflow: hidden;
+  background: linear-gradient(135deg, #e5c572, #c8a14a 55%, #b89238);
+  color: #071426; font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 10px 30px -10px rgba(217, 182, 94, 0.6);
+  transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+}
+.btn-gold::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%); transition: transform 0.7s;
+}
+.btn-gold:hover:not(:disabled)::after { transform: translateX(120%); }
+.btn-gold:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+.btn-gold:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+.btn-gold:disabled, .btn-glass:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-glass {
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff;
+  backdrop-filter: blur(12px); transition: background 0.2s, border-color 0.2s, transform 0.2s;
+}
+.btn-glass:hover:not(:disabled) { background: rgba(255, 255, 255, 0.13); border-color: rgba(217, 182, 94, 0.45); }
+.btn-danger {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.9), rgba(190, 18, 60, 0.9)); color: #fff; font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 30px -10px rgba(244, 63, 94, 0.6); transition: transform 0.2s, filter 0.2s;
+}
+.btn-danger:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+
+.field {
+  width: 100%; border-radius: 14px; padding: 0.7rem 0.95rem; font-size: 0.875rem; color: #fff;
+  background: rgba(255, 255, 255, 0.055); border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px); outline: none; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.field::placeholder { color: rgba(220, 231, 250, 0.38); }
+.field:focus { border-color: rgba(217, 182, 94, 0.75); background: rgba(255, 255, 255, 0.085); box-shadow: 0 0 0 4px rgba(217, 182, 94, 0.14); }
+.field.invalid { border-color: rgba(251, 113, 133, 0.85); box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.13); background: rgba(244, 63, 94, 0.06); }
+input[type="date"].field, input[type="time"].field { color-scheme: dark; }
+
+.gold-text { background: linear-gradient(135deg, #f1dc9c, #d9b65e 50%, #b89238); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.skeleton { background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.13) 50%, rgba(255,255,255,0.05) 75%); background-size: 200% 100%; animation: var(--animate-shimmer); border-radius: 10px; }
+}
+
+[dir="rtl"] .flip-rtl { transform: scaleX(-1); }
+.bell-ring { animation: ring 1s ease-in-out; transform-origin: top center; }
+
+/* ───────── Light / White Liquid Glass Theme ───────── */
+html[data-theme="light"] {
+  color-scheme: light;
+  --color-ice: #0a192f;
+  --color-gold-300: #b38620;
+  --color-gold-400: #9a6f14;
+}
+html[data-theme="light"] body {
+  background: #f4f7fc;
+  color: #0a192f;
+}
+html[data-theme="light"] select option {
+  background: #ffffff;
+  color: #0a192f;
+}
+html[data-theme="light"] .liquid-bg {
+  background:
+    radial-gradient(1100px 650px at 88% -8%, rgba(217, 182, 94, 0.24), transparent 58%),
+    radial-gradient(950px 650px at -8% 18%, rgba(59, 130, 246, 0.16), transparent 60%),
+    linear-gradient(155deg, #f7f9fe 0%, #eef3fb 55%, #faf6ec 100%);
+}
+html[data-theme="light"] .liquid-blob {
+  opacity: 0.26;
+  filter: blur(85px);
+}
+html[data-theme="light"] .glass {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.56));
+  border-color: rgba(10, 25, 47, 0.085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(10, 25, 47, 0.03), 0 18px 42px -22px rgba(10, 25, 47, 0.16);
+}
+html[data-theme="light"] .glass-strong {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 254, 0.9));
+  border-color: rgba(184, 146, 56, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 26px 65px -20px rgba(10, 25, 47, 0.2);
+}
+html[data-theme="light"] .glass-hover:hover {
+  border-color: rgba(184, 146, 56, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 24px 54px -18px rgba(184, 146, 56, 0.26);
+}
+html[data-theme="light"] .btn-glass {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(10, 25, 47, 0.11);
+  color: #0a192f;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 6px 18px -10px rgba(10, 25, 47, 0.16);
+}
+html[data-theme="light"] .btn-glass:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(184, 146, 56, 0.55);
+}
+html[data-theme="light"] .field {
+  color: #0a192f;
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(10, 25, 47, 0.13);
+}
+html[data-theme="light"] .field::placeholder {
+  color: rgba(10, 25, 47, 0.42);
+}
+html[data-theme="light"] .field:focus {
+  background: #ffffff;
+  border-color: #c8a14a;
+  box-shadow: 0 0 0 4px rgba(217, 182, 94, 0.2);
+}
+html[data-theme="light"] input[type="date"].field,
+html[data-theme="light"] input[type="time"].field {
+  color-scheme: light;
+}
+html[data-theme="light"] .skeleton {
+  background: linear-gradient(90deg, rgba(10, 25, 47, 0.05) 25%, rgba(10, 25, 47, 0.11) 50%, rgba(10, 25, 47, 0.05) 75%);
+  background-size: 200% 100%;
+}
+
+/* Light-mode utility adaptations for dark-authored surfaces */
+html[data-theme="light"] .text-white { color: #0a192f; }
+html[data-theme="light"] .btn-danger,
+html[data-theme="light"] .btn-danger *,
+html[data-theme="light"] .bg-rose-500,
+html[data-theme="light"] .from-rose-400 { color: #ffffff !important; }
+html[data-theme="light"] .bg-navy-900\/95 { background-color: rgba(255, 255, 255, 0.94); }
+html[data-theme="light"] .bg-navy-950\/65,
+html[data-theme="light"] .bg-navy-950\/60,
+html[data-theme="light"] .bg-navy-950\/70 { background-color: rgba(10, 25, 47, 0.32); }
+html[data-theme="light"] .ring-navy-900 { --tw-ring-color: #ffffff; }
+html[data-theme="light"] .border-white\/10 { border-color: rgba(10, 25, 47, 0.09); }
+html[data-theme="light"] .border-white\/5 { border-color: rgba(10, 25, 47, 0.06); }
+html[data-theme="light"] .border-white\/12,
+html[data-theme="light"] .border-white\/15 { border-color: rgba(10, 25, 47, 0.12); }
+html[data-theme="light"] .bg-white\/5,
+html[data-theme="light"] .bg-white\/8,
+html[data-theme="light"] .bg-white\/10 { background-color: rgba(10, 25, 47, 0.055); }
+html[data-theme="light"] .hover\:bg-white\/8:hover,
+html[data-theme="light"] .hover\:bg-white\/7:hover,
+html[data-theme="light"] .hover\:bg-white\/5:hover,
+html[data-theme="light"] .hover\:bg-white\/\[0\.045\]:hover,
+html[data-theme="light"] .hover\:bg-white\/\[0\.06\]:hover { background-color: rgba(10, 25, 47, 0.055); }
+html[data-theme="light"] .hover\:text-white:hover { color: #0a192f; }
+
+/* Jewel-tone badges & status text on white */
+html[data-theme="light"] .text-emerald-300 { color: #047857; }
+html[data-theme="light"] .text-amber-200 { color: #b45309; }
+html[data-theme="light"] .text-rose-100,
+html[data-theme="light"] .text-rose-200 { color: #9f1239; }
+html[data-theme="light"] .text-rose-300 { color: #be123c; }
+html[data-theme="light"] .text-rose-400 { color: #e11d48; }
+html[data-theme="light"] .text-sky-300 { color: #0369a1; }
+html[data-theme="light"] .bg-emerald-400\/15 { background-color: rgba(16, 185, 129, 0.13); }
+html[data-theme="light"] .bg-amber-300\/15 { background-color: rgba(245, 158, 11, 0.14); }
+html[data-theme="light"] .bg-rose-400\/15,
+html[data-theme="light"] .bg-rose-400\/10,
+html[data-theme="light"] .bg-rose-500\/10,
+html[data-theme="light"] .bg-rose-500\/12,
+html[data-theme="light"] .bg-rose-500\/15 { background-color: rgba(244, 63, 94, 0.11); }
+html[data-theme="light"] .bg-rose-500\/20,
+html[data-theme="light"] .bg-rose-500\/25 { background-color: rgba(244, 63, 94, 0.17); }
+html[data-theme="light"] .bg-rose-950\/30,
+html[data-theme="light"] .bg-rose-950\/35 { background-color: rgba(244, 63, 94, 0.08); }
+html[data-theme="light"] .bg-sky-400\/15 { background-color: rgba(14, 165, 233, 0.13); }
+html[data-theme="light"] .bg-gold-400\/15 { background-color: rgba(217, 182, 94, 0.2); }
+
+/* Keep dark-navy auth hero banner crisp in both Dark and Light themes */
+html[data-theme="light"] .auth-banner,
+html[data-theme="light"] .auth-banner .text-white,
+html[data-theme="light"] .auth-banner .font-display { color: #ffffff !important; }
+html[data-theme="light"] .auth-banner .gold-text { color: transparent !important; }
+html[data-theme="light"] .auth-banner .text-gold-400\/80 { color: rgba(229, 197, 114, 0.85) !important; }
+html[data-theme="light"] .auth-banner .auth-pill {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+}
