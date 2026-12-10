@@ -670,6 +670,7 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
                   value={fromDate}
                   onChange={(v) => { setFromDate(v); setPage(1); }}
                   placeholder={t("att.startDate")}
+                  disableFuture
                 />
               </div>
               <div className="w-[165px]">
@@ -677,6 +678,7 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
                   value={toDate}
                   onChange={(v) => { setToDate(v); setPage(1); }}
                   placeholder={t("att.endDate")}
+                  disableFuture
                 />
               </div>
             </>
@@ -774,6 +776,7 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
                   value={fromDate}
                   onChange={(v) => { setFromDate(v); setPage(1); }}
                   placeholder={t("filters.fromDate")}
+                  disableFuture
                 />
               </div>
               <div className="w-[160px]">
@@ -781,6 +784,7 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
                   value={toDate}
                   onChange={(v) => { setToDate(v); setPage(1); }}
                   placeholder={t("filters.toDate")}
+                  disableFuture
                 />
               </div>
               <input
@@ -825,6 +829,7 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
                   value={fromDate}
                   onChange={(v) => { setFromDate(v); setPage(1); }}
                   placeholder={t("filters.fromDate")}
+                  disableFuture
                 />
               </div>
               <div className="w-[160px]">
@@ -832,6 +837,7 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
                   value={toDate}
                   onChange={(v) => { setToDate(v); setPage(1); }}
                   placeholder={t("filters.toDate")}
+                  disableFuture
                 />
               </div>
               <input

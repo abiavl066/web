@@ -130,8 +130,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       void lg;
     };
     window.addEventListener(LOCAL_EVENT, onNew);
-    return () => window.removeEventListener(LOCAL_EVENT, onNew);
-  }, [desktop]);
+    const onRefresh = () => { void refresh(); };
+    window.addEventListener("jacop:refresh_notifications", onRefresh);
+    return () => {
+      window.removeEventListener(LOCAL_EVENT, onNew);
+      window.removeEventListener("jacop:refresh_notifications", onRefresh);
+    };
+  }, [desktop, refresh]);
 
   /* realtime socket */
   useEffect(() => {

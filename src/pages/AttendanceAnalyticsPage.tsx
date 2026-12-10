@@ -264,11 +264,11 @@ export default function AttendanceAnalyticsPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <label className="mb-1 block text-xs font-medium text-ice/70">{t("att.startDate")}</label>
-            <LiquidDatePicker value={filters.startDate} onChange={(v) => setFilters({ ...filters, startDate: v })} />
+            <LiquidDatePicker value={filters.startDate} onChange={(v) => setFilters({ ...filters, startDate: v })} disableFuture />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-ice/70">{t("att.endDate")}</label>
-            <LiquidDatePicker value={filters.endDate} onChange={(v) => setFilters({ ...filters, endDate: v })} />
+            <LiquidDatePicker value={filters.endDate} onChange={(v) => setFilters({ ...filters, endDate: v })} disableFuture />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-ice/70">{t("att.employee")}</label>

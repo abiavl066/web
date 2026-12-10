@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { BarChart3, Bell, CalendarCheck, FileSpreadsheet, LayoutDashboard, LogOut, Menu, Package, Settings2, UserCircle2, X, ChevronDown } from "lucide-react";
+import { Banknote, BarChart3, Bell, CalendarCheck, ClipboardCheck, CreditCard, FileSpreadsheet, LayoutDashboard, LogOut, Menu, Package, PieChart, Settings2, UserCircle2, X, ChevronDown } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/components/ui/Toast";
@@ -86,7 +86,13 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                     <ChevronDown size={13} className={cx("transition", !!closed.loan && "-rotate-90 rtl:rotate-90")} />
                   </button>
                   {!closed.loan && (
-                    <NavItem to="/loan-config" icon={Settings2} label={t("nav.loanConfig")} onClick={onNavigate} />
+                    <>
+                      <NavItem to="/loan-dashboard" icon={PieChart} label={t("nav.loanDashboard")} onClick={onNavigate} />
+                      <NavItem to="/loan-approvals" icon={ClipboardCheck} label={t("nav.loanApprovals")} onClick={onNavigate} />
+                      <NavItem to="/loan-disbursement" icon={Banknote} label={t("nav.loanDisbursement")} onClick={onNavigate} />
+                      <NavItem to="/loan-repayment" icon={CreditCard} label={t("nav.loanRepayment")} onClick={onNavigate} />
+                      <NavItem to="/loan-config" icon={Settings2} label={t("nav.loanConfig")} onClick={onNavigate} />
+                    </>
                   )}
                 </div>
               )}

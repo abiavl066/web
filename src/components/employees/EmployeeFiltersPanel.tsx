@@ -187,7 +187,7 @@ export default function EmployeeFiltersPanel({ groups = EMP_FILTER_GROUPS, value
                         placeholder={l(opt("", "All", "الكل").label)}
                       />
                     ) : f.type === "date" ? (
-                      <LiquidDatePicker value={val} onChange={(v) => onChange(f.key, v)} placeholder="YYYY-MM-DD" />
+                      <LiquidDatePicker value={val} onChange={(v) => onChange(f.key, v)} placeholder="YYYY-MM-DD" disableFuture />
                     ) : (
                       <input
                         type={f.type}

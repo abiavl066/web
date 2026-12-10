@@ -16,6 +16,7 @@ import {
 import { api, errorMessage } from "@/lib/api";
 import { useI18n } from "@/i18n";
 import { humanizeValue } from "@/lib/format";
+import { getFieldDisplayLabel } from "@/lib/loanHelpers";
 import { Card, Skeleton, cx } from "@/components/ui";
 import { LiquidSelect } from "@/components/ui/Pickers";
 import { useToast } from "@/components/ui/Toast";
@@ -593,7 +594,9 @@ export default function LoanConfigPage() {
               >
                 {rules.errors.length === 0
                   ? (lang === "ar" ? "إعدادات صالحة" : "Valid Config")
-                  : `${rules.errors.length} ${rules.errors.length === 1 ? "Rule Violation" : "Rule Violations"}`}
+                  : lang === "ar"
+                    ? `${rules.errors.length} ${rules.errors.length === 1 ? "مخالفة قاعدة" : "مخالفات قواعد"}`
+                    : `${rules.errors.length} ${rules.errors.length === 1 ? "warning !" : "warning !s"}`}
               </span>
             </div>
             <p className="text-sm text-ice/55">{t("loanConfig.subtitle")}</p>
@@ -615,7 +618,11 @@ export default function LoanConfigPage() {
           <button
             onClick={save}
             disabled={saving || loading || rules.errors.length > 0}
-            title={rules.errors.length > 0 ? "Resolve all rule violations before saving" : undefined}
+            title={
+              rules.errors.length > 0
+                ? (lang === "ar" ? "يرجى معالجة جميع مخالفات القواعد قبل الحفظ" : "Resolve all warning !s before saving")
+                : undefined
+            }
             className="btn-gold inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Save size={16} />
@@ -630,14 +637,16 @@ export default function LoanConfigPage() {
         </div>
       )}
 
-      {/* Live Rule Violations Warning Banner */}
+      {/* Live warning !s Warning Banner */}
       {rules.errorItems.length > 0 && (
         <div className="rounded-2xl border border-rose-400/50 bg-rose-500/12 p-4 text-xs text-rose-200">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-sm font-semibold text-rose-300">
               <AlertTriangle size={16} />
               <span>
-                {rules.errorItems.length} {rules.errorItems.length === 1 ? "Rule Violation" : "Rule Violations"} Detected — Fix before saving
+                {lang === "ar"
+                  ? `تم اكتشاف ${rules.errorItems.length} ${rules.errorItems.length === 1 ? "مخالفة قاعدة" : "مخالفات قواعد"} — يرجى الإصلاح قبل الحفظ`
+                  : `${rules.errorItems.length} ${rules.errorItems.length === 1 ? "warning !" : "warning !s"} Detected — Fix before saving`}
               </span>
             </div>
             {rules.hasCoupledErrors && (
@@ -647,7 +656,7 @@ export default function LoanConfigPage() {
                 className="btn-gold inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold"
               >
                 <Wand2 size={13} />
-                Auto-Fix Coupled Fields
+                {lang === "ar" ? "إصلاح الحقول المرتبطة تلقائياً" : "Auto-Fix Coupled Fields"}
               </button>
             )}
           </div>
@@ -661,12 +670,14 @@ export default function LoanConfigPage() {
                       const [scrKey, fKey] = ref.split(":") as [ScreenKey, string];
                       const scrLabel = screenTabs.find((s) => s.key === scrKey)?.label ?? scrKey;
                       const matchedField = config.screens[scrKey]?.fields.find((f) => f.key === fKey);
-                      const fLabel = matchedField?.label ?? fKey;
+                      const fLabel = matchedField
+                        ? getFieldDisplayLabel(matchedField.key, matchedField.label, lang)
+                        : fKey;
                       const fieldHasExtra = Boolean(
                         matchedField?.options ||
-                          matchedField?.minMonths != null ||
-                          matchedField?.maxMonths != null ||
-                          matchedField?.allowedStatuses
+                        matchedField?.minMonths != null ||
+                        matchedField?.maxMonths != null ||
+                        matchedField?.allowedStatuses
                       );
                       return (
                         <button
@@ -785,7 +796,9 @@ export default function LoanConfigPage() {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
           <div>
             <p className="text-xs font-medium text-ice/55">{t("loanConfig.screenName")}</p>
-            <h3 className="mt-0.5 font-display text-lg font-bold">{currentScreen.screenName}</h3>
+            <h3 className="mt-0.5 font-display text-lg font-bold">
+              {lang === "ar" ? t(`loanConfig.screen.${activeTab}` as any) : currentScreen.screenName}
+            </h3>
           </div>
           <span className="text-xs text-ice/55">
             {currentScreen.fields.length} {t("loanConfig.fieldKey")}
@@ -816,7 +829,7 @@ export default function LoanConfigPage() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-[220px] flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-sm font-semibold">{field.label}</p>
+                        <p className="text-sm font-semibold">{getFieldDisplayLabel(field.key, field.label, lang)}</p>
                         {field.locked && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-ice/70">
                             <Lock size={10} />
@@ -826,7 +839,7 @@ export default function LoanConfigPage() {
                         {isInvalid && (
                           <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/40 bg-rose-500/25 px-2 py-0.5 text-[10px] font-semibold text-rose-200">
                             <AlertTriangle size={10} />
-                            Rule Violation
+                            {lang === "ar" ? "مخالفة قاعدة" : "warning !"}
                           </span>
                         )}
                       </div>

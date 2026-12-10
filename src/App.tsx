@@ -6,7 +6,11 @@ import Dashboard from "@/pages/Dashboard";
 import AttendanceReportsPage from "@/pages/AttendanceReportsPage";
 import AttendanceAnalyticsPage from "@/pages/AttendanceAnalyticsPage";
 import AssetSummaryPage from "@/pages/AssetSummaryPage";
+import LoanApprovalsPage from "@/pages/LoanApprovalsPage";
 import LoanConfigPage from "@/pages/LoanConfigPage";
+import LoanDashboardPage from "@/pages/LoanDashboardPage";
+import LoanDisbursementPage from "@/pages/LoanDisbursementPage";
+import LoanRepaymentPage from "@/pages/LoanRepaymentPage";
 import NotificationsPage from "@/pages/NotificationsPage";
 import { NotFoundPage, ProfilePage } from "@/pages/ProfilePage";
 import ResourcePage from "@/resources/ResourcePage";
@@ -41,6 +45,10 @@ export default function App() {
         <Route path="attendance-reports" element={<AttendanceReportsPage />} />
         <Route path="attendance-analytics" element={<AttendanceAnalyticsPage />} />
         <Route path="assets" element={<AssetSummaryPage />} />
+        <Route path="loan-dashboard" element={<LoanDashboardPage />} />
+        <Route path="loan-approvals" element={<LoanApprovalsPage />} />
+        <Route path="loan-disbursement" element={<LoanDisbursementPage />} />
+        <Route path="loan-repayment" element={<LoanRepaymentPage />} />
         <Route path="loan-config" element={<LoanConfigPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="profile" element={<ProfilePage />} />

@@ -289,11 +289,11 @@ export default function AttendanceReportsPage() {
         <div className="grid gap-3 md:grid-cols-12 md:items-end">
           <div className="md:col-span-3">
             <label className="mb-1 block text-xs font-medium text-ice/70">{t("att.startDate")}</label>
-            <LiquidDatePicker value={startDate} onChange={setStartDate} />
+            <LiquidDatePicker value={startDate} onChange={setStartDate} disableFuture />
           </div>
           <div className="md:col-span-3">
             <label className="mb-1 block text-xs font-medium text-ice/70">{t("att.endDate")}</label>
-            <LiquidDatePicker value={endDate} onChange={setEndDate} />
+            <LiquidDatePicker value={endDate} onChange={setEndDate} disableFuture />
           </div>
           <div className="relative md:col-span-4">
             <label className="mb-1 block text-xs font-medium text-ice/70">{t("common.search")}</label>

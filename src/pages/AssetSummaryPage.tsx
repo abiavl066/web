@@ -124,14 +124,81 @@ export default function AssetSummaryPage() {
   const filteredAssets = useMemo(() => {
     const list = data?.assets || [];
     const q = filters.search.trim().toLowerCase();
+    const activeBranchId = filters.branchId || applied.branchId;
+    const activeDeptId = filters.departmentId || applied.departmentId;
+    const activeStatus = (filters.status || applied.status).toLowerCase();
+
+    const selectedBranchName = activeBranchId
+      ? displayName(opts.branches.find((b) => String(b._id ?? b.id) === activeBranchId), lang).toLowerCase()
+      : "";
+    const selectedDeptName = activeDeptId
+      ? displayName(opts.departments.find((d) => String(d._id ?? d.id) === activeDeptId), lang).toLowerCase()
+      : "";
+
+    const extractId = (val: any): string => {
+      if (!val) return "";
+      if (typeof val === "object") return String(val._id ?? val.id ?? "");
+      return String(val);
+    };
+
     return list.filter((a) => {
-      const aBranch = String(a.branchId?._id ?? a.branchId?.id ?? a.branchId ?? "");
-      const aDept = String(a.departmentId?._id ?? a.departmentId?.id ?? a.departmentId ?? "");
-      if (applied.branchId && aBranch !== applied.branchId) return false;
-      if (applied.departmentId && aDept !== applied.departmentId) return false;
-      if (applied.status && String(a.status || a.assetStatus || "").toLowerCase() !== applied.status.toLowerCase()) return false;
+      const units = Array.isArray(a.product_info) ? a.product_info : [];
+
+      if (activeBranchId) {
+        const branchIds = [
+          extractId(a.branchId),
+          extractId(a.branch),
+          extractId(a.assignedTo?.branchId),
+          extractId(a.employeeId?.branchId),
+          ...units.map((u: any) => extractId(u.branchId ?? u.branch)),
+        ].filter(Boolean);
+        const branchNames = [
+          a.branchName,
+          displayName(a.branchId ?? a.branch, lang),
+        ]
+          .filter((x) => x && x !== "—")
+          .map((x) => String(x).toLowerCase());
+
+        const matchedBranch =
+          branchIds.includes(activeBranchId) ||
+          (selectedBranchName && branchNames.includes(selectedBranchName));
+        if (!matchedBranch) return false;
+      }
+
+      if (activeDeptId) {
+        const deptIds = [
+          extractId(a.departmentId),
+          extractId(a.department),
+          extractId(a.assignedTo?.departmentId),
+          extractId(a.employeeId?.departmentId),
+          ...units.map((u: any) => extractId(u.departmentId ?? u.department)),
+        ].filter(Boolean);
+        const deptNames = [
+          a.departmentName,
+          displayName(a.departmentId ?? a.department, lang),
+        ]
+          .filter((x) => x && x !== "—")
+          .map((x) => String(x).toLowerCase());
+
+        const matchedDept =
+          deptIds.includes(activeDeptId) ||
+          (selectedDeptName && deptNames.includes(selectedDeptName));
+        if (!matchedDept) return false;
+      }
+
+      if (activeStatus) {
+        const statuses = [
+          a.status,
+          a.assetStatus,
+          ...units.map((u: any) => u?.status ?? u?.assetStatus),
+        ]
+          .filter(Boolean)
+          .map((s) => String(s).toLowerCase());
+        if (!statuses.includes(activeStatus)) return false;
+      }
+
       if (!q) return true;
-      const unitText = Array.isArray(a.product_info) ? a.product_info.map((u: any) => `${u.assetCode || ""} ${u.serialNumber || ""}`).join(" ") : "";
+      const unitText = units.map((u: any) => `${u.assetCode || ""} ${u.serialNumber || ""}`).join(" ");
       const haystack = [
         a.name,
         a.assetName,
@@ -147,13 +214,14 @@ export default function AssetSummaryPage() {
         displayName(a.categoryId, lang),
         displayName(a.assignedTo ?? a.employeeId ?? a.employee, lang),
         displayName(a.departmentId ?? a.department, lang),
+        displayName(a.branchId ?? a.branch, lang),
       ]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [data?.assets, filters.search, applied.branchId, applied.departmentId, applied.status, lang]);
+  }, [data?.assets, filters.search, filters.branchId, filters.departmentId, filters.status, applied.branchId, applied.departmentId, applied.status, opts.branches, opts.departments, lang]);
 
   const deleteAsset = async (asset: any) => {
     const ok = await toast.confirm({
@@ -405,16 +473,41 @@ export default function AssetSummaryPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-ice/70">{t("asset.branch")}</label>
-                  <LiquidSelect value={filters.branchId} onChange={(v) => setFilters({ ...filters, branchId: v })} options={toOpts(opts.branches)} />
+                  <LiquidSelect
+                    value={filters.branchId}
+                    onChange={(v) => {
+                      const next = { ...filters, branchId: v };
+                      setFilters(next);
+                      setApplied(next);
+                    }}
+                    options={toOpts(opts.branches)}
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-ice/70">{t("asset.department")}</label>
-                  <LiquidSelect value={filters.departmentId} onChange={(v) => setFilters({ ...filters, departmentId: v })} options={toOpts(opts.departments)} />
+                  <LiquidSelect
+                    value={filters.departmentId}
+                    onChange={(v) => {
+                      const next = { ...filters, departmentId: v };
+                      setFilters(next);
+                      setApplied(next);
+                    }}
+                    options={toOpts(opts.departments)}
+                  />
                 </div>
                 <div className="flex items-end gap-2">
                   <div className="flex-1">
                     <label className="mb-1 block text-xs font-medium text-ice/70">{t("common.status")}</label>
-                    <LiquidSelect value={filters.status} onChange={(v) => setFilters({ ...filters, status: v })} options={statusOptions} placeholder={t("res.all")} />
+                    <LiquidSelect
+                      value={filters.status}
+                      onChange={(v) => {
+                        const next = { ...filters, status: v };
+                        setFilters(next);
+                        setApplied(next);
+                      }}
+                      options={statusOptions}
+                      placeholder={t("res.all")}
+                    />
                   </div>
                   <button onClick={() => setApplied({ ...filters })} className="btn-gold h-11 rounded-2xl px-4 text-sm font-semibold">
                     {t("att.apply")}

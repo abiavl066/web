@@ -113,7 +113,8 @@ select option { background: #0a1d38; color: #fff; }
 }
 .field::placeholder { color: rgba(220, 231, 250, 0.38); }
 .field:focus { border-color: rgba(217, 182, 94, 0.75); background: rgba(255, 255, 255, 0.085); box-shadow: 0 0 0 4px rgba(217, 182, 94, 0.14); }
-.field.invalid { border-color: rgba(251, 113, 133, 0.85); box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.13); background: rgba(244, 63, 94, 0.06); }
+.field.invalid,
+.field.invalid:focus { border-color: rgba(251, 113, 133, 0.95); box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.2); background: rgba(244, 63, 94, 0.08); }
 input[type="date"].field, input[type="time"].field { color-scheme: dark; }
 
 .gold-text { background: linear-gradient(135deg, #f1dc9c, #d9b65e 50%, #b89238); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -184,6 +185,12 @@ html[data-theme="light"] .field:focus {
   background: #ffffff;
   border-color: #c8a14a;
   box-shadow: 0 0 0 4px rgba(217, 182, 94, 0.2);
+}
+html[data-theme="light"] .field.invalid,
+html[data-theme="light"] .field.invalid:focus {
+  border-color: #e11d48;
+  box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.16);
+  background: rgba(244, 63, 94, 0.05);
 }
 html[data-theme="light"] input[type="date"].field,
 html[data-theme="light"] input[type="time"].field {
