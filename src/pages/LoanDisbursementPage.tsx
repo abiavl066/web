@@ -334,6 +334,7 @@ export default function LoanDisbursementPage() {
       toast.success(t("loanDisbursement.submitted"));
       setSelectedId(null);
       setDetail(null);
+      loadFilterCatalog();
       loadData();
     } catch (e) {
       setFormError(errorMessage(e));
@@ -494,16 +495,63 @@ export default function LoanDisbursementPage() {
             <p className="text-sm text-ice/55">{t("loanDisbursement.subtitle")}</p>
           </div>
         </div>
-        <button
-          onClick={() => {
-            loadFilterCatalog();
-            loadData();
-          }}
-          className="btn-glass inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm"
-        >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-          {t("common.refresh")}
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {(() => {
+            const source = catalogRows.length > 0 ? catalogRows : rows;
+            const unpaidCount = source.filter((r) =>
+              ["approved", "partial_approved"].includes(String(r?.status || "").toLowerCase())
+            ).length;
+            const paidCount = source.filter((r) => String(r?.status || "").toLowerCase() === "paid").length;
+            return (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setFilters((f) => ({ ...f, status: f.status === "approved" ? "" : "approved", page: 1 }))}
+                  className={cx(
+                    "glass flex h-16 w-24 flex-col items-center justify-center rounded-2xl border px-2 text-center transition",
+                    filters.status === "approved"
+                      ? "border-rose-400/60 bg-rose-500/15"
+                      : "border-white/10 hover:border-rose-400/45"
+                  )}
+                >
+                  <p className="font-display text-xl font-extrabold leading-none tabular-nums text-rose-400">
+                    {unpaidCount}
+                  </p>
+                  <p className="mt-1 text-[10px] font-medium text-ice/65">
+                    {lang === "ar" ? "غير مدفوع" : "Unpaid"}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilters((f) => ({ ...f, status: f.status === "paid" ? "" : "paid", page: 1 }))}
+                  className={cx(
+                    "glass flex h-16 w-24 flex-col items-center justify-center rounded-2xl border px-2 text-center transition",
+                    filters.status === "paid"
+                      ? "border-emerald-400/60 bg-emerald-400/15"
+                      : "border-white/10 hover:border-emerald-400/35"
+                  )}
+                >
+                  <p className="font-display text-xl font-extrabold leading-none tabular-nums text-emerald-300">
+                    {paidCount}
+                  </p>
+                  <p className="mt-1 text-[10px] font-medium text-ice/65">
+                    {lang === "ar" ? "مدفوع" : "Paid"}
+                  </p>
+                </button>
+              </>
+            );
+          })()}
+          <button
+            onClick={() => {
+              loadFilterCatalog();
+              loadData();
+            }}
+            className="btn-glass inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm"
+          >
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+            {t("common.refresh")}
+          </button>
+        </div>
       </div>
 
       {error && (

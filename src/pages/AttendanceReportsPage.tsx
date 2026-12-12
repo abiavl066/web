@@ -92,9 +92,10 @@ export default function AttendanceReportsPage() {
       setLoading(true);
       setError("");
       try {
-        const { data } = await api.get("/attendance/report", {
-          params: { companyId, startDate: sDate, endDate: eDate, page: targetPage, limit: 20 },
-        });
+        const params: Record<string, any> = { companyId, page: targetPage, limit: 20 };
+        if (sDate) params.startDate = sDate;
+        if (eDate) params.endDate = eDate;
+        const { data } = await api.get("/attendance/report", { params });
         setRows(Array.isArray(data?.data) ? data.data : []);
         setPg(data?.pagination ?? null);
         setPage(targetPage);
@@ -186,11 +187,10 @@ export default function AttendanceReportsPage() {
   };
 
   const resetFilters = () => {
-    const m = monthRange();
-    setStartDate(m.startDate);
-    setEndDate(m.endDate);
+    setStartDate("");
+    setEndDate("");
     setSearch("");
-    load(1, m.startDate, m.endDate);
+    load(1, "", "");
   };
 
   const exportCsv = () => {

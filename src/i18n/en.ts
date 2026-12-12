@@ -392,7 +392,7 @@ export const en = {
   "dash.employees": "Employees",
   "dash.branches": "Active Branches",
   "dash.departments": "Departments",
-  "dash.pendingLeave": "Pending Approvals",
+  "dash.pendingLeave": "Pending leave Approvals",
   "dash.attendance": "Attendance Mix",
   "dash.attendanceSub": "Latest attendance records",
   "dash.attRate": "Presence Rate",

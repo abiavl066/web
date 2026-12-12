@@ -661,11 +661,11 @@ export default function LoanApprovalsPage() {
                   className={cx(
                     "glass flex h-16 w-24 flex-col items-center justify-center rounded-2xl border px-2 text-center transition",
                     filters.status === "pending"
-                      ? "border-amber-400/60 bg-amber-400/15"
-                      : "border-white/10 hover:border-amber-400/35"
+                      ? "border-rose-400/60 bg-rose-500/15"
+                      : "border-white/10 hover:border-rose-400/45"
                   )}
                 >
-                  <p className="font-display text-xl font-extrabold leading-none tabular-nums text-amber-300">
+                  <p className="font-display text-xl font-extrabold leading-none tabular-nums text-rose-400">
                     {pendingCount}
                   </p>
                   <p className="mt-1 text-[10px] font-medium text-ice/65">

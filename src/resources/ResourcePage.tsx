@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpDown, Check, ChevronLeft, ChevronRight, Eye, Pencil, Plus, RefreshCw, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { ArrowUpDown, Check, ChevronLeft, ChevronRight, Eye, Pencil, Plus, RefreshCw, RotateCcw, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { useI18n } from "@/i18n";
 import { api, Auth, errorMessage, listApi, type ListResult } from "@/lib/api";
 import { validate } from "@/lib/validate";
@@ -858,6 +858,35 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
               />
             </>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              setSearch("");
+              setQ("");
+              setStatus("");
+              setFromDate("");
+              setToDate("");
+              setLateFilter("");
+              setEarlyFilter("");
+              setShiftTimeFilter("");
+              setShiftModeFilter("");
+              setLeavePaidFilter("");
+              setLeaveTypeFilter("");
+              setMinDays("");
+              setMaxDays("");
+              setContractTypeFilter("");
+              setMinSalaryFilter("");
+              setMaxSalaryFilter("");
+              setEmpApplied({});
+              setOrder("desc");
+              setPage(1);
+            }}
+            className="btn-glass inline-flex h-11 items-center gap-1.5 rounded-2xl px-3.5 text-xs font-medium"
+            title={t("att.reset")}
+          >
+            <RotateCcw size={14} />
+            {t("att.reset")}
+          </button>
           {hasAdvFilters && (
             <>
               {sortOpts && (

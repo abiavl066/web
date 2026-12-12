@@ -190,6 +190,17 @@ export default function AssetAssignmentsTab({ assets = [], onOpenAssign, refresh
                 </button>
               ))}
             </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("all");
+              }}
+              className="btn-glass grid h-11 w-11 shrink-0 place-items-center rounded-2xl"
+              title={t("att.reset")}
+            >
+              <RotateCcw size={15} />
+            </button>
             <button onClick={load} className="btn-glass inline-flex h-11 items-center gap-2 rounded-2xl px-4 text-sm">
               <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
               {t("common.refresh")}
