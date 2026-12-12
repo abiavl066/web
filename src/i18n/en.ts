@@ -244,6 +244,8 @@ export const en = {
   "filters.minDays": "Min days",
   "filters.maxDays": "Max days",
   "branch.search": "Search by name, city, or code…",
+  "dept.searchPlaceholder": "Search by name, code, branch, manager, created/updated by, or ID…",
+  "pos.searchPlaceholder": "Search by title, code, branch, department, grade, salary scale, or ID…",
   "emp.total": "Total Employees",
   "emp.deleted": "Deleted",
   "emp.filters": "Filters",

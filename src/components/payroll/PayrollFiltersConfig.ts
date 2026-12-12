@@ -12,8 +12,8 @@ const monthOpts = [allOpt, ...MONTHS_EN.map((m, i) => opt(m, m, MONTHS_AR[i]))];
 const auditGroup: EmpFilterGroup = {
   title: { en: "Audit & Dates", ar: "التدقيق والتواريخ" },
   fields: [
-    { key: "createdBy", label: { en: "Created By", ar: "أنشئ بواسطة" }, type: "text", placeholder: "User ID" },
-    { key: "updatedBy", label: { en: "Updated By", ar: "حُدّث بواسطة" }, type: "text", placeholder: "User ID" },
+    { key: "createdBy", label: { en: "Created By", ar: "أنشئ بواسطة" }, type: "select", relation: "/users" },
+    { key: "updatedBy", label: { en: "Updated By", ar: "حُدّث بواسطة" }, type: "select", relation: "/users" },
     { key: "createdFrom", label: { en: "Created From", ar: "تاريخ الإنشاء من" }, type: "date" },
     { key: "createdTo", label: { en: "Created To", ar: "تاريخ الإنشاء إلى" }, type: "date" },
     { key: "updatedFrom", label: { en: "Updated From", ar: "تاريخ التحديث من" }, type: "date" },
@@ -22,15 +22,100 @@ const auditGroup: EmpFilterGroup = {
 };
 
 export const PAYROLL_FILTER_GROUPS: Record<string, EmpFilterGroup[]> = {
+  departments: [
+    {
+      title: { en: "Department Details", ar: "تفاصيل القسم" },
+      fields: [
+        { key: "branchId", label: { en: "Branch", ar: "الفرع" }, type: "select", relation: "/branches" },
+        { key: "managerId", label: { en: "Manager", ar: "المدير" }, type: "select", relation: "/employees" },
+        { key: "createdBy", label: { en: "Created By", ar: "أنشئ بواسطة" }, type: "select", relation: "/users" },
+        { key: "updatedBy", label: { en: "Updated By", ar: "حُدّث بواسطة" }, type: "select", relation: "/users" },
+      ],
+    },
+    {
+      title: { en: "Date Filters", ar: "فلاتر التواريخ" },
+      fields: [
+        { key: "createdFrom", label: { en: "Created From", ar: "تاريخ الإنشاء من" }, type: "date" },
+        { key: "createdTo", label: { en: "Created To", ar: "تاريخ الإنشاء إلى" }, type: "date" },
+      ],
+    },
+  ],
+
+  positions: [
+    {
+      title: { en: "Position Details", ar: "تفاصيل المسمى الوظيفي" },
+      fields: [
+        { key: "branchId", label: { en: "Branch", ar: "الفرع" }, type: "select", relation: "/branches" },
+        { key: "departmentId", label: { en: "Department", ar: "القسم" }, type: "select", relation: "/departments" },
+        { key: "title", label: { en: "Title", ar: "المسمى الوظيفي" }, type: "text" },
+        { key: "grade", label: { en: "Grade", ar: "الدرجة الوظيفية" }, type: "text" },
+        { key: "salaryScale", label: { en: "Salary Scale", ar: "نطاق الراتب" }, type: "text" },
+      ],
+    },
+    {
+      title: { en: "Audit & Dates", ar: "التدقيق والتواريخ" },
+      fields: [
+        { key: "createdBy", label: { en: "Created", ar: "أنشئ بواسطة" }, type: "select", relation: "/users" },
+        { key: "updatedBy", label: { en: "Updated", ar: "حُدّث بواسطة" }, type: "select", relation: "/users" },
+        { key: "createdDate", label: { en: "Created Date", ar: "تاريخ الإنشاء" }, type: "date" },
+      ],
+    },
+  ],
+
+  documents: [
+    {
+      title: { en: "Document Details", ar: "تفاصيل المستند" },
+      fields: [
+        { key: "employeeId", label: { en: "Employee", ar: "الموظف" }, type: "select", relation: "/employees" },
+        {
+          key: "documentType",
+          label: { en: "Document Type", ar: "نوع المستند" },
+          type: "select",
+          options: [
+            allOpt,
+            opt("passport", "Passport", "جواز سفر"),
+            opt("iqama", "Iqama", "إقامة"),
+            opt("national_id", "National ID", "هوية وطنية"),
+            opt("visa", "Visa", "تأشيرة"),
+            opt("driving_license", "Driving License", "رخصة قيادة"),
+            opt("certificate", "Certificate", "شهادة"),
+            opt("other", "Other", "أخرى"),
+          ],
+        },
+        { key: "documentName", label: { en: "Document Title", ar: "عنوان المستند" }, type: "text" },
+        { key: "documentNumber", label: { en: "Document Number", ar: "رقم المستند" }, type: "text" },
+        { key: "verified", label: { en: "Verified", ar: "موثق" }, type: "select", options: yesNoOpts },
+        { key: "verifiedBy", label: { en: "Verified By", ar: "وثّق بواسطة" }, type: "select", relation: "/users" },
+        { key: "status", label: { en: "Status", ar: "الحالة" }, type: "select", options: statusOpts },
+        { key: "reminderDays", label: { en: "Reminder Days", ar: "أيام التذكير" }, type: "number", min: 0 },
+      ],
+    },
+    {
+      title: { en: "Document Dates", ar: "تواريخ المستند" },
+      fields: [
+        { key: "issueDateFrom", label: { en: "Issue Date From", ar: "تاريخ الإصدار من" }, type: "date" },
+        { key: "issueDateTo", label: { en: "Issue Date To", ar: "تاريخ الإصدار إلى" }, type: "date" },
+        { key: "expiryDateFrom", label: { en: "Expiry Date From", ar: "تاريخ الانتهاء من" }, type: "date", allowFuture: true },
+        { key: "expiryDateTo", label: { en: "Expiry Date To", ar: "تاريخ الانتهاء إلى" }, type: "date", allowFuture: true },
+      ],
+    },
+    auditGroup,
+  ],
+
   payroll: [
     {
       title: { en: "Payroll Details", ar: "تفاصيل كشف الراتب" },
       fields: [
-        { key: "employeeId", label: { en: "Employee ID", ar: "معرّف الموظف" }, type: "text", placeholder: "Employee ObjectId" },
+        { key: "employeeId", label: { en: "Employee", ar: "الموظف" }, type: "select", relation: "/employees" },
         { key: "companyId", label: { en: "Company ID", ar: "معرّف الشركة" }, type: "text", placeholder: "Company ObjectId" },
         { key: "month", label: { en: "Month", ar: "الشهر" }, type: "select", options: monthOpts },
         { key: "year", label: { en: "Year", ar: "السنة" }, type: "number", placeholder: "2026" },
-        { key: "currency", label: { en: "Currency", ar: "العملة" }, type: "text", placeholder: "SAR, USD" },
+        {
+          key: "currency",
+          label: { en: "Currency", ar: "العملة" },
+          type: "select",
+          options: [allOpt, opt("SAR", "SAR", "ريال سعودي"), opt("USD", "USD", "دولار"), opt("AED", "AED", "درهم"), opt("EUR", "EUR", "يورو")],
+        },
         {
           key: "paymentMethod",
           label: { en: "Payment Method", ar: "طريقة الدفع" },
@@ -57,8 +142,8 @@ export const PAYROLL_FILTER_GROUPS: Record<string, EmpFilterGroup[]> = {
             opt("cancelled", "Cancelled", "ملغي"),
           ],
         },
-        { key: "generatedBy", label: { en: "Generated By", ar: "تم التوليد بواسطة" }, type: "text", placeholder: "User ID" },
-        { key: "approvedBy", label: { en: "Approved By", ar: "تم الاعتماد بواسطة" }, type: "text", placeholder: "User ID" },
+        { key: "generatedBy", label: { en: "Generated By", ar: "تم التوليد بواسطة" }, type: "select", relation: "/users" },
+        { key: "approvedBy", label: { en: "Approved By", ar: "تم الاعتماد بواسطة" }, type: "select", relation: "/users" },
       ],
     },
     {
@@ -76,7 +161,7 @@ export const PAYROLL_FILTER_GROUPS: Record<string, EmpFilterGroup[]> = {
     {
       title: { en: "Item Details", ar: "تفاصيل البند" },
       fields: [
-        { key: "payrollId", label: { en: "Payroll ID", ar: "معرّف كشف الراتب" }, type: "text", placeholder: "Payroll ID" },
+        { key: "payrollId", label: { en: "Payroll", ar: "كشف الراتب" }, type: "select", relation: "/payroll" },
         {
           key: "type",
           label: { en: "Type", ar: "النوع" },
@@ -199,7 +284,7 @@ export const PAYROLL_FILTER_GROUPS: Record<string, EmpFilterGroup[]> = {
         { key: "roleName", label: { en: "Role Name", ar: "اسم الدور" }, type: "text" },
         { key: "status", label: { en: "Status", ar: "الحالة" }, type: "select", options: statusOpts },
         { key: "isSystem", label: { en: "System Role", ar: "دور نظام" }, type: "select", options: yesNoOpts },
-        { key: "createdBy", label: { en: "Created By", ar: "أنشئ بواسطة" }, type: "text", placeholder: "User ID" },
+        { key: "createdBy", label: { en: "Created By", ar: "أنشئ بواسطة" }, type: "select", relation: "/users" },
       ],
     },
     {
@@ -222,6 +307,17 @@ export const RESOURCE_SORT_OPTIONS: Record<string, Array<{ value: string; label:
     { value: "firstName", label: "First Name" },
     { value: "joiningDate", label: "Joining Date" },
     { value: "employmentStatus", label: "Employment" },
+  ],
+  documents: [
+    { value: "createdAt", label: "Created" },
+    { value: "updatedAt", label: "Updated" },
+    { value: "documentType", label: "Document Type" },
+    { value: "documentName", label: "Document Title" },
+    { value: "documentNumber", label: "Document Number" },
+    { value: "issueDate", label: "Issue Date" },
+    { value: "expiryDate", label: "Expiry Date" },
+    { value: "verified", label: "Verified" },
+    { value: "status", label: "Status" },
   ],
   payroll: [
     { value: "createdAt", label: "Created" },
@@ -277,4 +373,4 @@ export const RESOURCE_SORT_OPTIONS: Record<string, Array<{ value: string; label:
   ],
 };
 
-export const NUMERIC_FILTER_KEYS = new Set(["minSalary", "maxSalary", "year", "minAmount", "maxAmount", "defaultAmount"]);
+export const NUMERIC_FILTER_KEYS = new Set(["minSalary", "maxSalary", "year", "minAmount", "maxAmount", "defaultAmount", "reminderDays"]);

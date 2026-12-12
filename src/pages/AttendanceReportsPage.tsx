@@ -92,9 +92,13 @@ export default function AttendanceReportsPage() {
       setLoading(true);
       setError("");
       try {
-        const params: Record<string, any> = { companyId, page: targetPage, limit: 20 };
-        if (sDate) params.startDate = sDate;
-        if (eDate) params.endDate = eDate;
+        const params = {
+          companyId,
+          startDate: sDate || "2000-01-01",
+          endDate: eDate || ymd(new Date()),
+          page: targetPage,
+          limit: 20,
+        };
         const { data } = await api.get("/attendance/report", { params });
         setRows(Array.isArray(data?.data) ? data.data : []);
         setPg(data?.pagination ?? null);

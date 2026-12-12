@@ -11,10 +11,12 @@ import {
   Search,
 } from "lucide-react";
 import { Badge, Card, EmptyState, Modal, Skeleton, cx } from "@/components/ui";
+import DocumentPreviewModal from "@/components/ui/DocumentPreviewModal";
 import { LiquidDatePicker, LiquidSelect } from "@/components/ui/Pickers";
 import { useToast } from "@/components/ui/Toast";
 import { useI18n } from "@/i18n";
 import { api, errorMessage } from "@/lib/api";
+import { photoUrl } from "@/lib/format";
 import {
   type LoanConfigData,
   extractLoanDetail,
@@ -94,6 +96,7 @@ export default function LoanApprovalsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [previewAttachmentUrl, setPreviewAttachmentUrl] = useState<string | null>(null);
 
   const dueMonthField = getScreenField(config, "approver", "approverFilledDueMonth");
   const minMonths = dueMonthField?.minMonths ?? 1;
@@ -622,17 +625,22 @@ export default function LoanApprovalsPage() {
     return items.filter((it) => isScreenFieldVisible(config, "approver", it.key));
   }, [detail, config, lang]);
 
-  const rawAtt = detail?.loanRequestAttachment ?? detail?.requesterAttachment;
+  const rawAtt =
+    detail?.loanRequestAttachment ??
+    detail?.requesterAttachment ??
+    detail?.attachment ??
+    detail?.attachmentUrl;
   const attachmentUrl = (() => {
-    if (!rawAtt) return "";
+    const first = Array.isArray(rawAtt) ? rawAtt[0] : rawAtt;
+    if (!first) return "";
     const str =
-      typeof rawAtt === "string"
-        ? rawAtt.trim()
-        : typeof rawAtt === "object" && !Array.isArray(rawAtt)
-          ? String(rawAtt.url || rawAtt.path || rawAtt.fileUrl || "").trim()
+      typeof first === "string"
+        ? first.trim()
+        : typeof first === "object"
+          ? String(first.url || first.path || first.fileUrl || first.filePath || first.location || first.src || "").trim()
           : "";
     if (!str || str === "null" || str === "undefined" || str === "—") return "";
-    return str;
+    return photoUrl(str);
   })();
 
   return (
@@ -983,15 +991,14 @@ export default function LoanApprovalsPage() {
                           {getScreenFieldLabel(config, "approver", "loanRequestAttachment", "Loan Request Attachment", lang)}
                         </p>
                         {attachmentUrl ? (
-                          <a
-                            href={attachmentUrl}
-                            target="_blank"
-                            rel="noreferrer"
+                          <button
+                            type="button"
+                            onClick={() => setPreviewAttachmentUrl(attachmentUrl)}
                             className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-gold-400/35 bg-gold-400/10 px-2.5 py-1 text-xs font-semibold text-gold-300 transition hover:bg-gold-400/20"
                           >
                             <FileText size={13} />
                             {t("loanCommon.viewAttachment")}
-                          </a>
+                          </button>
                         ) : (
                           <p className="mt-0.5 text-sm font-medium text-ice/50">
                             {t("loanCommon.noAttachment")}
@@ -1230,6 +1237,12 @@ export default function LoanApprovalsPage() {
           </div>
         )}
       </Modal>
+
+      <DocumentPreviewModal
+        url={previewAttachmentUrl}
+        title={getScreenFieldLabel(config, "approver", "loanRequestAttachment", "Loan Request Attachment", lang)}
+        onClose={() => setPreviewAttachmentUrl(null)}
+      />
     </div>
   );
 }

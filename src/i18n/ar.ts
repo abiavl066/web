@@ -246,6 +246,8 @@ export const ar: Dict = {
   "filters.minDays": "الحد الأدنى للأيام",
   "filters.maxDays": "الحد الأقصى للأيام",
   "branch.search": "ابحث بالاسم أو المدينة أو الرمز…",
+  "dept.searchPlaceholder": "ابحث بالاسم أو الرمز أو الفرع أو المدير أو المنشئ أو المعرّف…",
+  "pos.searchPlaceholder": "ابحث بالمسمى الوظيفي أو الرمز أو الفرع أو القسم أو الدرجة أو نطاق الراتب…",
   "emp.total": "إجمالي الموظفين",
   "emp.deleted": "المحذوفون",
   "emp.filters": "تصفية",

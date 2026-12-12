@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { useI18n } from "@/i18n";
+import { listApi, type ListResult } from "@/lib/api";
+import { displayName, formatLeaveTypeName, formatShiftName } from "@/lib/format";
 import { Card } from "@/components/ui";
 import { LiquidDatePicker, LiquidSelect } from "@/components/ui/Pickers";
 
@@ -7,6 +10,8 @@ export interface EmpFilterField {
   key: string;
   label: { en: string; ar: string };
   type: "text" | "number" | "date" | "select";
+  relation?: string;
+  allowFuture?: boolean;
   placeholder?: string;
   min?: number;
   step?: string;
@@ -20,17 +25,31 @@ export interface EmpFilterGroup {
 
 const opt = (value: string, en: string, ar: string) => ({ value, label: { en, ar } });
 
+const filterRelCache = new Map<string, { at: number; rows: any[] }>();
+async function loadFilterRelation(endpoint: string): Promise<any[]> {
+  const hit = filterRelCache.get(endpoint);
+  if (hit && hit.rows.length > 0 && Date.now() - hit.at < 60_000) return hit.rows;
+  let res: ListResult;
+  try {
+    res = await listApi(endpoint, { page: 1, limit: 100 });
+  } catch {
+    res = await listApi(endpoint);
+  }
+  if (res.data.length > 0) filterRelCache.set(endpoint, { at: Date.now(), rows: res.data });
+  return res.data;
+}
+
 export const EMP_FILTER_GROUPS: EmpFilterGroup[] = [
   {
     title: { en: "Organization", ar: "المنظمة" },
     fields: [
-      { key: "companyId", label: { en: "Company ID", ar: "معرّف الشركة" }, type: "text", placeholder: "ObjectId" },
-      { key: "branchId", label: { en: "Branch ID", ar: "معرّف الفرع" }, type: "text", placeholder: "ObjectId" },
-      { key: "departmentId", label: { en: "Department ID", ar: "معرّف القسم" }, type: "text", placeholder: "ObjectId" },
-      { key: "positionId", label: { en: "Position ID", ar: "معرّف المسمى" }, type: "text", placeholder: "ObjectId" },
-      { key: "managerId", label: { en: "Manager ID", ar: "معرّف المدير" }, type: "text", placeholder: "ObjectId" },
-      { key: "contractId", label: { en: "Contract ID", ar: "معرّف العقد" }, type: "text", placeholder: "ObjectId" },
-      { key: "shiftId", label: { en: "Shift ID", ar: "معرّف الوردية" }, type: "text", placeholder: "ObjectId" },
+      /* { key: "companyId", label: { en: "Company ID", ar: "معرّف الشركة" }, type: "text", placeholder: "ObjectId" },*/
+      { key: "branchId", label: { en: "Branch", ar: "الفرع" }, type: "select", relation: "/branches" },
+      { key: "departmentId", label: { en: "Department", ar: "القسم" }, type: "select", relation: "/departments" },
+      { key: "positionId", label: { en: "Position", ar: "المسمى الوظيفي" }, type: "select", relation: "/positions" },
+      { key: "managerId", label: { en: "Manager", ar: "المدير" }, type: "select", relation: "/employees" },
+      { key: "contractId", label: { en: "Contract", ar: "العقد" }, type: "select", relation: "/contracts" },
+      { key: "shiftId", label: { en: "Shift", ar: "الوردية" }, type: "select", relation: "/shifts" },
     ],
   },
   {
@@ -128,7 +147,18 @@ export const EMP_FILTER_GROUPS: EmpFilterGroup[] = [
     fields: [
       { key: "minSalary", label: { en: "Minimum Salary", ar: "الحد الأدنى للراتب" }, type: "number" },
       { key: "maxSalary", label: { en: "Maximum Salary", ar: "الحد الأقصى للراتب" }, type: "number" },
-      { key: "currency", label: { en: "Currency", ar: "العملة" }, type: "text", placeholder: "SAR, USD" },
+      {
+        key: "currency",
+        label: { en: "Currency", ar: "العملة" },
+        type: "select",
+        options: [
+          opt("", "All", "الكل"),
+          opt("SAR", "SAR", "ريال سعودي"),
+          opt("USD", "USD", "دولار"),
+          opt("AED", "AED", "درهم"),
+          opt("EUR", "EUR", "يورو"),
+        ],
+      },
     ],
   },
   {
@@ -162,7 +192,59 @@ interface EmployeeFiltersPanelProps {
 }
 
 export default function EmployeeFiltersPanel({ groups = EMP_FILTER_GROUPS, values, onChange, onApply, onReset }: EmployeeFiltersPanelProps) {
-  const { t, l } = useI18n();
+  const { t, l, lang } = useI18n();
+  const [relRows, setRelRows] = useState<Record<string, any[]>>({});
+  const [relLoading, setRelLoading] = useState(false);
+
+  const relationKey = Array.from(
+    new Set(groups.flatMap((g) => g.fields.map((f) => f.relation).filter(Boolean) as string[]))
+  ).join(",");
+
+  useEffect(() => {
+    const endpoints = relationKey ? relationKey.split(",") : [];
+    if (!endpoints.length) return;
+    let cancelled = false;
+    setRelLoading(true);
+    Promise.all(
+      endpoints.map((endpoint) =>
+        loadFilterRelation(endpoint)
+          .then((rows) => [endpoint, rows] as const)
+          .catch(() => [endpoint, []] as const)
+      )
+    )
+      .then((pairs) => {
+        if (!cancelled) setRelRows((prev) => ({ ...prev, ...Object.fromEntries(pairs) }));
+      })
+      .finally(() => {
+        if (!cancelled) setRelLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [relationKey]);
+
+  const optionsFor = (f: EmpFilterField) => {
+    const allLabel = l(opt("", "All", "الكل").label);
+    if (f.relation) {
+      const rows = relRows[f.relation] || [];
+      const seen = new Set<string>();
+      const dynamicOpts: Array<{ value: string; label: string }> = [];
+      for (const r of rows) {
+        const id = String(r?._id ?? r?.id ?? "");
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        const label =
+          f.relation === "/shifts"
+            ? formatShiftName(r, lang)
+            : f.relation === "/leave-types"
+              ? formatLeaveTypeName(r, lang)
+              : displayName(r, lang);
+        dynamicOpts.push({ value: id, label });
+      }
+      return [{ value: "", label: allLabel }, ...dynamicOpts];
+    }
+    return (f.options || []).map((o) => ({ value: o.value, label: l(o.label) }));
+  };
 
   return (
     <Card className="animate-pop space-y-5 p-4 sm:p-5">
@@ -176,6 +258,7 @@ export default function EmployeeFiltersPanel({ groups = EMP_FILTER_GROUPS, value
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {group.fields.map((f) => {
                 const val = values[f.key] ?? "";
+                const isLoadingRel = Boolean(f.relation && relLoading && !relRows[f.relation]);
                 return (
                   <div key={f.key}>
                     <label className="mb-1 block text-xs font-medium text-ice/70">{l(f.label)}</label>
@@ -183,11 +266,11 @@ export default function EmployeeFiltersPanel({ groups = EMP_FILTER_GROUPS, value
                       <LiquidSelect
                         value={val}
                         onChange={(v) => onChange(f.key, v)}
-                        options={(f.options || []).map((o) => ({ value: o.value, label: l(o.label) }))}
-                        placeholder={l(opt("", "All", "الكل").label)}
+                        options={optionsFor(f)}
+                        placeholder={isLoadingRel ? t("common.loading") : l(opt("", "All", "الكل").label)}
                       />
                     ) : f.type === "date" ? (
-                      <LiquidDatePicker value={val} onChange={(v) => onChange(f.key, v)} placeholder="YYYY-MM-DD" disableFuture />
+                      <LiquidDatePicker value={val} onChange={(v) => onChange(f.key, v)} placeholder="YYYY-MM-DD" disableFuture={!f.allowFuture} />
                     ) : (
                       <input
                         type={f.type}

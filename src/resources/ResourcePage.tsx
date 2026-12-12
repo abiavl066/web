@@ -68,6 +68,43 @@ function toPayload(def: ResourceDef, values: Record<string, any>, editing: boole
   return out;
 }
 
+function resolveSearchableEntity(val: any, lookupList: any[]): string {
+  if (!val) return "";
+  if (typeof val === "object") {
+    return [
+      val._id,
+      val.id,
+      val.branchId,
+      val.branchCode,
+      val.departmentId,
+      val.departmentCode,
+      val.code,
+      val.branchNameEnglish,
+      val.branchNameArabic,
+      val.departmentNameEnglish,
+      val.departmentNameArabic,
+      val.companyNameEnglish,
+      val.companyNameArabic,
+      val.fullNameEnglish,
+      val.fullNameArabic,
+      val.firstName,
+      val.lastName,
+      val.employeeNumber,
+      val.employeeCode,
+      val.name,
+      val.username,
+      val.email,
+      val.country,
+      val.city,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+  const str = String(val);
+  const hit = lookupList.find((item) => String(item?._id ?? item?.id ?? "") === str);
+  return hit ? `${str} ${resolveSearchableEntity(hit, [])}` : str;
+}
+
 /* ───────── cell renderer ───────── */
 function Cell({ col, row }: { col: ColumnDef; row: any }) {
   const { lang, l, fmtDate, fmtNum, t } = useI18n();
@@ -88,7 +125,7 @@ function Cell({ col, row }: { col: ColumnDef; row: any }) {
     case "date": return <>{fmtDate(v)}</>;
     case "datetime": return <>{v ? fmtDate(v, true) : "—"}</>;
     case "number": return <>{v == null || v === "" ? "—" : fmtNum(Number(v))}</>;
-    case "money": return <span className="font-medium text-gold-300">{v == null ? "—" : fmtNum(Number(v), ) } <span className="text-[11px] text-ice/40">{row.currency || "SAR"}</span></span>;
+    case "money": return <span className="font-medium text-gold-300">{v == null ? "—" : fmtNum(Number(v))} <span className="text-[11px] text-ice/40">{row.currency || "SAR"}</span></span>;
     case "bool": return v ? <Badge tone="green">{t("common.yes")}</Badge> : <Badge tone="gray">{t("common.no")}</Badge>;
     case "rel":
       return (
@@ -359,7 +396,7 @@ function DetailsModal({ def, row, onClose, onPreview }: { def: ResourceDef; row:
   );
 }
 
-/* ───────── page ───────── */
+/* ───────── main page ───────── */
 export default function ResourcePage({ def }: { def: ResourceDef }) {
   const { t, l, lang, fmtNum } = useI18n();
   const toast = useToast();
@@ -384,6 +421,15 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
   const [contractTypeFilter, setContractTypeFilter] = useState("");
   const [minSalaryFilter, setMinSalaryFilter] = useState("");
   const [maxSalaryFilter, setMaxSalaryFilter] = useState("");
+  const [branchCountryFilter, setBranchCountryFilter] = useState("");
+  const [branchCityFilter, setBranchCityFilter] = useState("");
+  const [branchesList, setBranchesList] = useState<any[]>([]);
+  const [orgLookup, setOrgLookup] = useState<{ branches: any[]; departments: any[]; employees: any[]; users: any[] }>({
+    branches: [],
+    departments: [],
+    employees: [],
+    users: [],
+  });
   const [leaveTypesList, setLeaveTypesList] = useState<any[]>([]);
   const [empStats, setEmpStats] = useState<{ total: number; active: number; inactive: number; deleted: number } | null>(null);
   const [showEmpFilters, setShowEmpFilters] = useState(false);
@@ -397,19 +443,180 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
   const [preview, setPreview] = useState<{ url: string; title?: string } | null>(null);
   const [busyId, setBusyId] = useState<string>("");
   const reqId = useRef(0);
-  const advGroups = def.key === "employees" ? EMP_FILTER_GROUPS : PAYROLL_FILTER_GROUPS[def.key];
-  const sortOpts = RESOURCE_SORT_OPTIONS[def.key];
+
+  const advGroups = useMemo(() => {
+    if (def.key === "branches") return undefined;
+    const base = def.key === "employees" ? EMP_FILTER_GROUPS : PAYROLL_FILTER_GROUPS[def.key];
+    if (!base) return undefined;
+
+    if (def.key === "leave-balances") {
+      const excludedKeys = new Set([
+        "minYear",
+        "maxYear",
+        "createdDate",
+        "createdFrom",
+        "createdTo",
+        "updatedFrom",
+        "updatedTo",
+      ]);
+      const leaveTypeOpts = [
+        { value: "", label: { en: "All", ar: "الكل" } },
+        ...leaveTypesList.map((lt) => ({
+          value: String(lt._id ?? lt.id),
+          label: {
+            en: formatLeaveTypeName(lt, "en"),
+            ar: formatLeaveTypeName(lt, "ar"),
+          },
+        })),
+      ];
+      return base
+        .filter((group) => group.title?.en !== "Date Filters")
+        .map((group) => ({
+          ...group,
+          fields: group.fields
+            .filter((f) => !excludedKeys.has(f.key))
+            .map((f) =>
+              f.key === "leaveTypeId" && leaveTypesList.length > 0
+                ? { ...f, type: "select" as const, options: leaveTypeOpts }
+                : f
+            ),
+        }))
+        .filter((group) => group.fields.length > 0);
+    }
+
+    if (def.key === "departments" || def.key === "positions") {
+      const toOpts = (items: any[]) => [
+        { value: "", label: { en: "All", ar: "الكل" } },
+        ...items.map((item) => ({
+          value: String(item._id ?? item.id),
+          label: {
+            en: displayName(item, "en"),
+            ar: displayName(item, "ar"),
+          },
+        })),
+      ];
+      const filteredDepts =
+        def.key === "positions" && empFilters.branchId
+          ? orgLookup.departments.filter((d) => !d.branchId || idOf(d.branchId) === empFilters.branchId)
+          : orgLookup.departments;
+
+      const relMap: Record<string, Array<{ value: string; label: { en: string; ar: string } }>> = {
+        "/branches": toOpts(orgLookup.branches),
+        "/departments": toOpts(filteredDepts),
+        "/employees": toOpts(orgLookup.employees),
+        "/users": toOpts(orgLookup.users),
+      };
+
+      return base.map((group) => ({
+        ...group,
+        fields: group.fields.map((f: any) =>
+          f.type === "select" && f.relation && relMap[f.relation]
+            ? { ...f, options: relMap[f.relation] }
+            : f
+        ),
+      }));
+    }
+
+    return base;
+  }, [def.key, leaveTypesList, orgLookup, empFilters.branchId]);
+
+  const sortOpts = def.key === "branches" ? undefined : RESOURCE_SORT_OPTIONS[def.key];
   const hasAdvFilters = Boolean(advGroups);
-  const limit = hasAdvFilters ? pageLimit : 10;
+  const limit = hasAdvFilters && def.key !== "departments" && def.key !== "positions" ? pageLimit : 10;
 
   // reset when switching resource
-  useEffect(() => { setPage(1); setSearch(""); setQ(""); setStatus(""); setFromDate(""); setToDate(""); setLateFilter(""); setEarlyFilter(""); setShiftTimeFilter(""); setShiftModeFilter(""); setLeavePaidFilter(""); setLeaveTypeFilter(""); setMinDays(""); setMaxDays(""); setContractTypeFilter(""); setMinSalaryFilter(""); setMaxSalaryFilter(""); setEmpStats(null); setShowEmpFilters(false); setEmpFilters({}); setEmpApplied({}); setSortBy(""); setPageLimit(10); setOrder("desc"); setRows(null); setError(""); }, [def.key]);
   useEffect(() => {
-    if (def.key === "leave-requests" && leaveTypesList.length === 0) {
-      loadRelation("/leave-types").then(setLeaveTypesList).catch(() => {});
+    setPage(1);
+    setSearch("");
+    setQ("");
+    setStatus("");
+    setFromDate("");
+    setToDate("");
+    setLateFilter("");
+    setEarlyFilter("");
+    setShiftTimeFilter("");
+    setShiftModeFilter("");
+    setLeavePaidFilter("");
+    setLeaveTypeFilter("");
+    setMinDays("");
+    setMaxDays("");
+    setContractTypeFilter("");
+    setMinSalaryFilter("");
+    setMaxSalaryFilter("");
+    setBranchCountryFilter("");
+    setBranchCityFilter("");
+    setBranchesList([]);
+    setOrgLookup({ branches: [], departments: [], employees: [], users: [] });
+    setEmpStats(null);
+    setShowEmpFilters(false);
+    setEmpFilters({});
+    setEmpApplied({});
+    setSortBy("");
+    setPageLimit(10);
+    setOrder("desc");
+    setRows(null);
+    setError("");
+  }, [def.key]);
+
+  useEffect(() => {
+    if ((def.key === "leave-requests" || def.key === "leave-balances") && leaveTypesList.length === 0) {
+      loadRelation("/leave-types").then(setLeaveTypesList).catch(() => { });
     }
-  }, [def.key, leaveTypesList.length]);
+    if (def.key === "branches" && branchesList.length === 0) {
+      loadRelation("/branches").then(setBranchesList).catch(() => { });
+    }
+    if (
+      (def.key === "departments" || def.key === "positions") &&
+      orgLookup.branches.length === 0 &&
+      orgLookup.departments.length === 0 &&
+      orgLookup.employees.length === 0 &&
+      orgLookup.users.length === 0
+    ) {
+      Promise.all([
+        loadRelation("/branches").catch(() => []),
+        loadRelation("/departments").catch(() => []),
+        def.key === "departments" ? loadRelation("/employees").catch(() => []) : Promise.resolve([]),
+        loadRelation("/users").catch(() => []),
+      ]).then(([branches, departments, employees, users]) => {
+        setOrgLookup({ branches, departments, employees, users });
+      });
+    }
+  }, [def.key, leaveTypesList.length, branchesList.length, orgLookup.branches.length, orgLookup.departments.length, orgLookup.employees.length, orgLookup.users.length]);
+
   useEffect(() => { const h = setTimeout(() => { setQ(search); setPage(1); }, 350); return () => clearTimeout(h); }, [search]);
+
+  const branchCountryOptions = useMemo(() => {
+    const source = branchesList.length > 0 ? branchesList : (rows?.data || []);
+    const seen = new Map<string, string>();
+    for (const b of source) {
+      const raw = String(b?.country || "").trim();
+      if (!raw) continue;
+      const norm = raw.toLowerCase();
+      if (!seen.has(norm)) seen.set(norm, raw);
+    }
+    const items = Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
+    return [
+      { value: "", label: lang === "ar" ? "كل الدول" : "All countries" },
+      ...items.map((c) => ({ value: c, label: c })),
+    ];
+  }, [branchesList, rows?.data, lang]);
+
+  const branchCityOptions = useMemo(() => {
+    const source = branchesList.length > 0 ? branchesList : (rows?.data || []);
+    const seen = new Map<string, string>();
+    for (const b of source) {
+      if (branchCountryFilter && String(b?.country || "").trim().toLowerCase() !== branchCountryFilter.trim().toLowerCase()) continue;
+      const raw = String(b?.city || "").trim();
+      if (!raw) continue;
+      const norm = raw.toLowerCase();
+      if (!seen.has(norm)) seen.set(norm, raw);
+    }
+    const items = Array.from(seen.values()).sort((a, b) => a.localeCompare(b));
+    return [
+      { value: "", label: lang === "ar" ? "كل المدن" : "All cities" },
+      ...items.map((c) => ({ value: c, label: c })),
+    ];
+  }, [branchesList, rows?.data, branchCountryFilter, lang]);
 
   const hasEmployeeCol = useMemo(
     () => def.key !== "employees" && (def.columns.some((c) => c.key === "employeeId") || def.fields.some((f) => f.name === "employeeId")),
@@ -426,7 +633,7 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
     try {
       const dateParams = def.dateFilter ? { [def.dateFilter.from]: fromDate, [def.dateFilter.to]: toDate } : {};
       const advParams: Record<string, any> = {};
-      if (hasAdvFilters) {
+      if (hasAdvFilters && def.key !== "departments" && def.key !== "positions") {
         Object.entries(empApplied).forEach(([k, v]) => {
           if (v !== "") advParams[k] = NUMERIC_FILTER_KEYS.has(k) ? Number(v) : v;
         });
@@ -440,9 +647,14 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
       const leaveFiltering = def.key === "leave-types" && Boolean(leavePaidFilter);
       const leaveReqFiltering = def.key === "leave-requests" && (Boolean(leaveTypeFilter) || Boolean(fromDate) || Boolean(toDate) || minDays !== "" || maxDays !== "");
       const contractFiltering = def.key === "contracts" && (Boolean(contractTypeFilter) || Boolean(fromDate) || Boolean(toDate) || minSalaryFilter !== "" || maxSalaryFilter !== "");
-      const branchSearchFiltering = def.key === "branches" && Boolean(q.trim());
-      const clientFiltering = attFiltering || shiftFiltering || leaveFiltering || leaveReqFiltering || contractFiltering || branchSearchFiltering;
-      let res = await listApi(def.endpoint, { page: clientFiltering ? 1 : page, limit: clientFiltering ? 100 : limit, search: branchSearchFiltering ? "" : q, ...baseParams });
+      const branchFiltering = def.key === "branches" && (Boolean(q.trim()) || Boolean(branchCountryFilter) || Boolean(branchCityFilter));
+      const hasDeptApplied = def.key === "departments" && Object.values(empApplied).some((v) => v !== "");
+      const deptFiltering = def.key === "departments" && (Boolean(q.trim()) || hasDeptApplied);
+      const hasPosApplied = def.key === "positions" && Object.values(empApplied).some((v) => v !== "");
+      const posFiltering = def.key === "positions" && (Boolean(q.trim()) || hasPosApplied);
+      const clientFiltering = attFiltering || shiftFiltering || leaveFiltering || leaveReqFiltering || contractFiltering || branchFiltering || deptFiltering || posFiltering;
+      const skipServerSearch = branchFiltering || deptFiltering || posFiltering;
+      let res = await listApi(def.endpoint, { page: clientFiltering ? 1 : page, limit: clientFiltering ? 200 : limit, search: skipServerSearch ? "" : q, ...baseParams });
 
       // Many backend endpoints only search local text fields (not populated employeeId.fullName).
       // If searching by name returns 0 rows on an employee-linked module, resolve matching employee(s)
@@ -513,34 +725,118 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
             if (minSalaryFilter !== "" && sal < Number(minSalaryFilter)) return false;
             if (maxSalaryFilter !== "" && sal > Number(maxSalaryFilter)) return false;
           }
-          if (branchSearchFiltering) {
+          if (branchFiltering) {
+            if (branchCountryFilter && String(r.country || "").trim().toLowerCase() !== branchCountryFilter.trim().toLowerCase()) return false;
+            if (branchCityFilter && String(r.city || "").trim().toLowerCase() !== branchCityFilter.trim().toLowerCase()) return false;
             const needle = q.trim().toLowerCase();
-            const companyText = typeof r.companyId === "object" && r.companyId
-              ? [r.companyId._id, r.companyId.companyNameEnglish, r.companyId.companyNameArabic, r.companyId.name].filter(Boolean).join(" ")
-              : r.companyId;
-            const managerText = typeof r.managerId === "object" && r.managerId
-              ? [r.managerId._id, r.managerId.fullNameEnglish, r.managerId.fullNameArabic, r.managerId.firstName, r.managerId.lastName, r.managerId.employeeNumber].filter(Boolean).join(" ")
-              : r.managerId;
-            const hay = [
-              r._id,
-              companyText,
-              r.branchId,
-              r.branchCode,
-              r.code,
-              r.gps,
-              r.branchNameArabic,
-              r.branchNameEnglish,
-              managerText,
-              r.country,
-              r.city,
-              r.address,
-              r.phone,
-              r.email,
-            ]
-              .filter(Boolean)
-              .join(" ")
-              .toLowerCase();
-            if (!hay.includes(needle)) return false;
+            if (needle) {
+              const companyText = typeof r.companyId === "object" && r.companyId
+                ? [r.companyId._id, r.companyId.companyNameEnglish, r.companyId.companyNameArabic, r.companyId.name].filter(Boolean).join(" ")
+                : r.companyId;
+              const managerText = typeof r.managerId === "object" && r.managerId
+                ? [r.managerId._id, r.managerId.fullNameEnglish, r.managerId.fullNameArabic, r.managerId.firstName, r.managerId.lastName, r.managerId.employeeNumber].filter(Boolean).join(" ")
+                : r.managerId;
+              const hay = [
+                r._id,
+                companyText,
+                r.branchId,
+                r.branchCode,
+                r.code,
+                r.gps,
+                r.branchNameArabic,
+                r.branchNameEnglish,
+                managerText,
+                r.country,
+                r.city,
+                r.address,
+                r.phone,
+                r.email,
+              ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase();
+              if (!hay.includes(needle)) return false;
+            }
+          }
+          if (deptFiltering) {
+            const mgrVal = r.managerId ?? r.manager ?? r.departmentManager ?? r.managerEmployeeId;
+            if (empApplied.branchId && idOf(r.branchId) !== empApplied.branchId) return false;
+            if (empApplied.managerId && idOf(mgrVal) !== empApplied.managerId) return false;
+            if (empApplied.createdBy && idOf(r.createdBy) !== empApplied.createdBy) return false;
+            if (empApplied.updatedBy && idOf(r.updatedBy) !== empApplied.updatedBy) return false;
+            const createdDate = toDateInput(r.createdAt);
+            if (empApplied.createdFrom && (!createdDate || createdDate < empApplied.createdFrom)) return false;
+            if (empApplied.createdTo && (!createdDate || createdDate > empApplied.createdTo)) return false;
+            const needle = q.trim().toLowerCase();
+            if (needle) {
+              const hay = [
+                r._id,
+                r.departmentId,
+                r.departmentCode,
+                r.code,
+                r.departmentNameEnglish,
+                r.departmentNameArabic,
+                r.name,
+                r.description,
+                r.status,
+                resolveSearchableEntity(r.companyId, []),
+                resolveSearchableEntity(r.branchId, orgLookup.branches),
+                resolveSearchableEntity(mgrVal, orgLookup.employees),
+                resolveSearchableEntity(r.createdBy, orgLookup.users),
+                resolveSearchableEntity(r.updatedBy, orgLookup.users),
+              ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase();
+              if (!hay.includes(needle)) return false;
+            }
+          }
+          if (posFiltering) {
+            if (empApplied.branchId && idOf(r.branchId) !== empApplied.branchId) return false;
+            if (empApplied.departmentId && idOf(r.departmentId) !== empApplied.departmentId) return false;
+            if (empApplied.title?.trim()) {
+              const tNeedle = empApplied.title.trim().toLowerCase();
+              const tHay = [r.titleEnglish, r.titleArabic, r.title, r.positionCode, r.code].filter(Boolean).join(" ").toLowerCase();
+              if (!tHay.includes(tNeedle)) return false;
+            }
+            if (empApplied.grade?.trim()) {
+              const gNeedle = empApplied.grade.trim().toLowerCase();
+              if (!String(r.grade || "").toLowerCase().includes(gNeedle)) return false;
+            }
+            if (empApplied.salaryScale?.trim()) {
+              const sNeedle = empApplied.salaryScale.trim().toLowerCase();
+              if (!String(r.salaryScale || "").toLowerCase().includes(sNeedle)) return false;
+            }
+            if (empApplied.createdBy && idOf(r.createdBy) !== empApplied.createdBy) return false;
+            if (empApplied.updatedBy && idOf(r.updatedBy) !== empApplied.updatedBy) return false;
+            if (empApplied.createdDate) {
+              const createdDate = toDateInput(r.createdAt);
+              if (createdDate !== empApplied.createdDate) return false;
+            }
+            const needle = q.trim().toLowerCase();
+            if (needle) {
+              const hay = [
+                r._id,
+                r.positionCode,
+                r.code,
+                r.titleEnglish,
+                r.titleArabic,
+                r.title,
+                r.grade,
+                r.salaryScale,
+                r.description,
+                r.status,
+                resolveSearchableEntity(r.companyId, []),
+                resolveSearchableEntity(r.branchId, orgLookup.branches),
+                resolveSearchableEntity(r.departmentId, orgLookup.departments),
+                resolveSearchableEntity(r.createdBy, orgLookup.users),
+                resolveSearchableEntity(r.updatedBy, orgLookup.users),
+              ]
+                .filter(Boolean)
+                .join(" ")
+                .toLowerCase();
+              if (!hay.includes(needle)) return false;
+            }
           }
           return true;
         });
@@ -577,7 +873,7 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
     } finally {
       if (id === reqId.current) setLoading(false);
     }
-  }, [def.key, def.endpoint, def.statusField, def.defaultSort, def.dateFilter, hasAdvFilters, page, limit, q, status, fromDate, toDate, lateFilter, earlyFilter, shiftTimeFilter, shiftModeFilter, leavePaidFilter, leaveTypeFilter, minDays, maxDays, contractTypeFilter, minSalaryFilter, maxSalaryFilter, empApplied, sortBy, order, lang, hasEmployeeCol, toast, t]);
+  }, [def.key, def.endpoint, def.statusField, def.defaultSort, def.dateFilter, hasAdvFilters, page, limit, q, status, fromDate, toDate, lateFilter, earlyFilter, shiftTimeFilter, shiftModeFilter, leavePaidFilter, leaveTypeFilter, minDays, maxDays, contractTypeFilter, minSalaryFilter, maxSalaryFilter, branchCountryFilter, branchCityFilter, orgLookup, empApplied, sortBy, order, lang, hasEmployeeCol, toast, t]);
   useEffect(() => { load(); }, [load]);
 
   const remove = async (row: any) => {
@@ -590,6 +886,7 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
       toast.success(t("res.deleted", { item }));
       notify({ title: { en: `Deleted: ${def.singular.en}`, ar: `تم الحذف: ${def.singular.ar}` }, message: { en: `${def.singular.en} record was removed.`, ar: `تمت إزالة سجل ${def.singular.ar}.` }, type: "crud", module: def.key });
       invalidateRelation(def.endpoint);
+      if (def.key === "branches") loadRelation("/branches").then(setBranchesList).catch(() => { });
       if (rows && rows.data.length === 1 && page > 1) setPage(page - 1); else load();
     } catch (e) { toast.error(errorMessage(e, lang)); } finally { setBusyId(""); }
   };
@@ -660,7 +957,22 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-[200px] flex-1">
             <Search size={17} className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-ice/45" />
-            <input className="field ps-11" placeholder={def.key === "branches" ? t("branch.search") : def.key === "employees" ? t("emp.searchPlaceholder") : t("common.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input
+              className="field ps-11"
+              placeholder={
+                def.key === "branches"
+                  ? t("branch.search")
+                  : def.key === "departments"
+                    ? t("dept.searchPlaceholder")
+                    : def.key === "positions"
+                      ? t("pos.searchPlaceholder")
+                      : def.key === "employees"
+                        ? t("emp.searchPlaceholder")
+                        : t("common.search")
+              }
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
             {search && <button onClick={() => setSearch("")} className="absolute end-3 top-1/2 -translate-y-1/2 text-ice/50 hover:text-white"><X size={15} /></button>}
           </div>
           {def.dateFilter && (
@@ -858,6 +1170,35 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
               />
             </>
           )}
+          {def.key === "branches" && (
+            <>
+              <LiquidSelect
+                className="!w-auto min-w-[165px]"
+                value={branchCountryFilter}
+                onChange={(v) => {
+                  setBranchCountryFilter(v);
+                  if (v && branchCityFilter) {
+                    const validCity = branchesList.some(
+                      (b) =>
+                        String(b.country || "").trim().toLowerCase() === v.trim().toLowerCase() &&
+                        String(b.city || "").trim().toLowerCase() === branchCityFilter.trim().toLowerCase()
+                    );
+                    if (!validCity) setBranchCityFilter("");
+                  }
+                  setPage(1);
+                }}
+                placeholder={lang === "ar" ? "كل الدول" : "All countries"}
+                options={branchCountryOptions}
+              />
+              <LiquidSelect
+                className="!w-auto min-w-[165px]"
+                value={branchCityFilter}
+                onChange={(v) => { setBranchCityFilter(v); setPage(1); }}
+                placeholder={lang === "ar" ? "كل المدن" : "All cities"}
+                options={branchCityOptions}
+              />
+            </>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -877,6 +1218,9 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
               setContractTypeFilter("");
               setMinSalaryFilter("");
               setMaxSalaryFilter("");
+              setBranchCountryFilter("");
+              setBranchCityFilter("");
+              setEmpFilters({});
               setEmpApplied({});
               setOrder("desc");
               setPage(1);
@@ -898,13 +1242,15 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
                   options={sortOpts}
                 />
               )}
-              <LiquidSelect
-                className="!w-auto min-w-[95px]"
-                clearable={false}
-                value={String(pageLimit)}
-                onChange={(v) => { setPageLimit(Number(v) || 10); setPage(1); }}
-                options={[10, 20, 50, 100, 200].map((n) => ({ value: String(n), label: `${n} / ${t("emp.rowsPerPage")}` }))}
-              />
+              {def.key !== "departments" && def.key !== "positions" && (
+                <LiquidSelect
+                  className="!w-auto min-w-[95px]"
+                  clearable={false}
+                  value={String(pageLimit)}
+                  onChange={(v) => { setPageLimit(Number(v) || 10); setPage(1); }}
+                  options={[10, 20, 50, 100, 200].map((n) => ({ value: String(n), label: `${n} / ${t("emp.rowsPerPage")}` }))}
+                />
+              )}
               <button
                 type="button"
                 onClick={() => setShowEmpFilters((v) => !v)}
@@ -931,7 +1277,18 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
         <EmployeeFiltersPanel
           groups={advGroups}
           values={empFilters}
-          onChange={(k, v) => setEmpFilters((prev) => ({ ...prev, [k]: v }))}
+          onChange={(k, v) =>
+            setEmpFilters((prev) => {
+              const next = { ...prev, [k]: v };
+              if (def.key === "positions" && k === "branchId" && v && prev.departmentId) {
+                const match = orgLookup.departments.some(
+                  (d) => String(d._id ?? d.id) === prev.departmentId && (!d.branchId || idOf(d.branchId) === v)
+                );
+                if (!match) next.departmentId = "";
+              }
+              return next;
+            })
+          }
           onApply={() => { setEmpApplied({ ...empFilters }); setPage(1); }}
           onReset={() => { setEmpFilters({}); setEmpApplied({}); setPage(1); }}
         />
@@ -1026,7 +1383,18 @@ export default function ResourcePage({ def }: { def: ResourceDef }) {
         )}
       </Card>
 
-      {form && <FormModal def={def} row={form.row} onClose={() => setForm(null)} onSaved={() => { setForm(null); load(); }} />}
+      {form && (
+        <FormModal
+          def={def}
+          row={form.row}
+          onClose={() => setForm(null)}
+          onSaved={() => {
+            setForm(null);
+            if (def.key === "branches") loadRelation("/branches").then(setBranchesList).catch(() => { });
+            load();
+          }}
+        />
+      )}
       {detail && <DetailsModal def={def} row={detail} onClose={() => setDetail(null)} onPreview={(url, title) => setPreview({ url, title })} />}
       <DocumentPreviewModal url={preview?.url ?? null} title={preview?.title} onClose={() => setPreview(null)} />
     </div>
